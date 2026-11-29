@@ -2,7 +2,7 @@
 
 An automated pipeline on Kubeflow that fine-tunes a small open-source LLM on one topic, tests it, and serves it as an auto-scaling API.
 
-> Template: replace every `TODO` and the `X / Y / N / M` placeholders with your own measured values.
+
 
 ## What it does
 
