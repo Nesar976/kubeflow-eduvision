@@ -1,103 +1,106 @@
-# Kubeflow LLM Fine-tuning & Serving Platform
+# Kubeflow Curriculum Image Generator for Primary Kids
 
-An automated pipeline on Kubeflow that fine-tunes a small open-source LLM on one topic, tests it, and serves it as an auto-scaling API.
-
-
+An automated pipeline on Kubeflow that trains an AI model to generate safe, colorful, and lesson-accurate pictures for primary school children (Grades 1–5).
 
 ## What it does
 
-Takes a ready-made model (TODO: e.g. Qwen2.5-1.5B-Instruct), teaches it one topic (TODO: e.g. Kubeflow docs Q&A) with LoRA, checks it is better than the original, and deploys it as an OpenAI-style API. One pipeline run does everything.
+Takes a ready-made Vision-Language & Image Generation setup (e.g. **Qwen2.5-VL** + **Stable Diffusion 3.5 Medium** with LoRA), teaches it primary school topics (Science, Math, Nature, and Moral Stories), checks that the pictures match the lesson and are 100% kid-safe, and deploys it as an API. One pipeline run does everything.
 
 ## How it works
 
 ```mermaid
 flowchart LR
     A[1. Data prep] --> B[2. Fine-tune<br/>Trainer + LoRA]
-    B --> C[3. Evaluate]
-    C --> D{4. Better<br/>than base?}
+    B --> C[3. Evaluate &<br/>Safety check]
+    C --> D{4. Accurate &<br/>kid-safe?}
     D -- yes --> E[5. Register]
-    E --> F[6. Deploy<br/>KServe + vLLM]
-    D -- no --> G[Stop]
+    D -- no --> F[Stop]
+    E --> G[6. Deploy<br/>KServe]
 ```
 
 | Step | What happens |
-|---|---|
-| Data prep | Clean data, split into train and test |
-| Fine-tune | Kubeflow Trainer runs LoRA training on GPUs |
-| Evaluate | Compare base vs fine-tuned on a benchmark and your own test set |
-| Quality gate | Continue only if the new model is clearly better |
-| Register | Save the version with its scores |
-| Deploy | KServe + vLLM serve it, scaling with traffic |
+| :--- | :--- |
+| **Data prep** | Clean textbook captions and illustrations, resize images, and split into train and test sets |
+| **Fine-tune** | Kubeflow Trainer runs LoRA training on GPUs to teach the model kid-friendly educational styles |
+| **Evaluate** | Check if the generated images match the lesson topic and pass child-safety filters |
+| **Quality gate** | Continue only if the new model creates clearer, more accurate school images than the base model |
+| **Register** | Save the approved model version and its test scores |
+| **Deploy** | KServe hosts the model as an auto-scaling API for school apps and teachers |
 
 ## Tech stack
 
-Kubeflow Pipelines (KFP v2), Kubeflow Trainer, Hugging Face PEFT (LoRA), Model Registry or MLflow, KServe + vLLM, MinIO/S3, Prometheus + Grafana.
+Kubeflow Pipelines (KFP v2), Kubeflow Trainer, Hugging Face PEFT (LoRA) & Diffusers, Transformers (`Qwen2.5-VL`), Model Registry or MLflow, KServe, MinIO/S3, Prometheus + Grafana.
 
-Tested with: `TODO: pin versions of Kubeflow, Trainer, KFP, KServe, vLLM`
+Tested with: `TODO: pin versions of Kubeflow, Trainer, KFP, KServe, Diffusers`
 
 ## Repo layout
 
-```
-pipelines/    KFP pipeline
-components/   pipeline steps
-training/     LoRA training script
-evaluation/   benchmark + custom test set
-serving/      KServe YAML, load tests
-infra/        cluster setup
-docs/         diagrams and results
+```text
+pipelines/    KFP pipeline definition
+components/   Pipeline steps (prep, train, evaluate, safety check, deploy)
+training/     VLM + LoRA image fine-tuning scripts
+evaluation/   Curriculum accuracy & kid-safety test scripts
+serving/      KServe YAML and API inference wrapper
+infra/        Kubernetes and GPU cluster setup
+docs/         Architecture diagrams and sample generated images
 ```
 
 ## Requirements
 
-- Kubernetes cluster with Kubeflow and KServe installed
-- At least one NVIDIA GPU node (no GPU? test with a tiny model on CPU first)
-- Object storage (MinIO or S3)
-- Python 3.10+ and `kubectl`
+* Kubernetes cluster with Kubeflow and KServe installed
+* At least one NVIDIA GPU node (16GB+ VRAM recommended)
+* Object storage (MinIO or S3) to store dataset images and model weights
+* Python 3.10+ and `kubectl`
 
 ## Quick start
 
-Adjust these to your cluster and versions.
+Adjust these commands to match your cluster and repository details:
 
 ```bash
-git clone https://github.com/<your-username>/kubeflow-llm-finetune-serving.git
-cd kubeflow-llm-finetune-serving
-pip install -r requirements.txt            # TODO
-python pipelines/llm_pipeline.py           # compiles the pipeline (TODO)
-# upload and run it in the Kubeflow Pipelines UI
-kubectl get inferenceservice kubeflow-assistant
+git clone [https://github.com/Nesar976/kubeflow_llm_finetune_serving.git](https://github.com/Nesar976/kubeflow_llm_finetune_serving.git)
+cd kubeflow_llm_finetune_serving
+pip install -r requirements.txt
+python pipelines/curriculum_vlm_pipeline.py   # compiles the KFP pipeline YAML
+# Upload the generated YAML and run it in the Kubeflow Pipelines UI
+kubectl get inferenceservice curriculum-image-gen
 ```
 
-Tip: run once with a tiny model and a few examples to check every step, then scale up.
+> **Tip:** Run once with a tiny dataset (e.g. 50 plant and animal diagrams) to verify every pipeline step before training on the full curriculum.
 
 ## Use the API
 
+Send a grade level and lesson topic to generate an educational illustration:
+
 ```bash
-curl http://<your-endpoint>/openai/v1/chat/completions \
+curl -X POST http://<your-endpoint>/v1/models/curriculum-image-gen:predict \
   -H "Content-Type: application/json" \
-  -d '{"model": "kubeflow-assistant",
-       "messages": [{"role": "user", "content": "How do I pass artifacts in KFP v2?"}]}'
+  -d '{
+    "grade": "Grade 2",
+    "subject": "Science",
+    "prompt": "A simple labeled diagram of the water cycle with sun, clouds, rain, and river in a friendly storybook style"
+  }'
 ```
 
-The exact URL depends on your KServe setup (TODO).
+The exact URL depends on your KServe ingress setup (`TODO`).
 
 ## Results
 
-Fill with your own measurements only.
+Fill with your own test measurements:
 
 | Measure | Result |
-|---|---|
-| Custom-test accuracy, base vs fine-tuned | X% to Y% |
-| Training time, 1 GPU vs 2 GPUs | TODO |
-| Throughput | N requests/sec |
-| p95 latency | M ms |
+| :--- | :--- |
+| Curriculum accuracy score (base vs fine-tuned) | `X% to Y%` |
+| Kid-safety filter pass rate | `TODO %` |
+| Training time (1 GPU vs 2 GPUs) | `TODO` |
+| Image generation speed (latency per image) | `M seconds` |
 
-Hardware: TODO
+Hardware: `TODO (e.g. 1x NVIDIA A100 / L4)`
 
 ## Limitations
 
-- Small model (TODO size) on limited GPUs (TODO), so results apply to a narrow topic.
-- Make sure no test question appears in the training data.
-- Kubeflow, KServe and vLLM change quickly; this was tested only with the versions listed above.
+* Trained specifically for primary school subjects (Grades 1–5), so complex high-school diagrams may lack detail.
+* Spelling inside generated images (like small text labels) can still make mistakes and should be reviewed by a teacher.
+* Always keep the NSFW/safety filter enabled in serving before showing images to children.
 
 ## License
 
